@@ -25,9 +25,12 @@ async function bootstrap() {
 
   app.useGlobalFilters(new PrismaExceptionFilter());
 
+  // OPENAPI
   const swaggerConfig = new DocumentBuilder()
     .setTitle('E-Commerce API')
-    .setDescription('REST API for E-Commerce backend (NestJS + PostgreSQL + Prisma)')
+    .setDescription(
+      'REST API for E-Commerce backend (NestJS + PostgreSQL + Prisma)',
+    )
     .setVersion('1.0')
     .build();
 
@@ -38,8 +41,6 @@ async function bootstrap() {
     },
   });
 
-
-  
   await app.listen(process.env.PORT ?? 5000, '0.0.0.0');
 }
 await bootstrap();
