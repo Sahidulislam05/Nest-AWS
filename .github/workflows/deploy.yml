@@ -10,7 +10,7 @@ permissions:
 
 env:
   AWS_REGION: eu-north-1
-  AWS_ACCOUNT_ID: "123456789012" # TODO: নিজের ১২-ডিজিট account ID বসাও
+  AWS_ACCOUNT_ID: "286853118632"
   ECR_REPOSITORY: nest-aws
   ECS_CLUSTER: default
   ECS_SERVICE: nest-aws
