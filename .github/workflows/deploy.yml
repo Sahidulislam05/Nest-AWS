@@ -1,0 +1,59 @@
+name: Deploy to ECS Express Mode
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write # OIDC দিয়ে AWS-এ login করার জন্য
+  contents: read
+
+env:
+  AWS_REGION: eu-north-1
+  AWS_ACCOUNT_ID: "123456789012" # TODO: নিজের ১২-ডিজিট account ID বসাও
+  ECR_REPOSITORY: nest-aws
+  ECS_CLUSTER: default
+  ECS_SERVICE: nest-aws
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/github-actions-ecs
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: ECR login
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+
+      - name: Deploy to ECS Express Mode
+        uses: aws-actions/amazon-ecs-deploy-express-service@v1
+        with:
+          service-name: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          image: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          execution-role-arn: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/ecsTaskExecutionRole
+          infrastructure-role-arn: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/ecsInfrastructureRoleForExpressServices
+          container-port: 5000
+          health-check-path: /api/health
+          cpu: 512
+          memory: 1024
+          min-task-count: 1
+          max-task-count: 2
+          environment-variables: |
+            [
+              {"name":"PORT","value":"5000"},
+              {"name":"DATABASE_URL","value":"${{ secrets.DATABASE_URL }}"}
+            ]
